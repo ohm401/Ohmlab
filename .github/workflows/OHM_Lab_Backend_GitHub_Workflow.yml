@@ -17,13 +17,17 @@ jobs:
         id: project
         shell: bash
         run: |
-          if [ -f "requirements.txt" ] && [ -d "app" ]; then
-            DIR="."
-          elif [ -f "OHM_Lab_Backend/requirements.txt" ] && [ -d "OHM_Lab_Backend/app" ]; then
-            DIR="OHM_Lab_Backend"
-          else
-            echo "requirements.txt et dossier app introuvables à la racine et dans OHM_Lab_Backend/."
-            echo "Vérifie que le contenu du ZIP backend a bien été ajouté au dépôt."
+          # Cherche un requirements.txt qui a un dossier app/ à côté, où qu'il soit
+          DIR=""
+          while IFS= read -r f; do
+            d="$(dirname "$f")"
+            if [ -d "$d/app" ]; then DIR="$d"; break; fi
+          done < <(find . -name requirements.txt -not -path "./.git/*" -not -path "*/node_modules/*" | sort)
+
+          if [ -z "$DIR" ]; then
+            echo "::error::Backend introuvable : aucun requirements.txt avec un dossier app/ à côté."
+            echo "Contenu du dépôt :"
+            find . -not -path "./.git/*" -not -path "./.git" | sort | head -100
             exit 1
           fi
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
@@ -33,12 +37,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: ${{ steps.project.outputs.dir }}/requirements.txt
 
       - name: Installer les dépendances
         working-directory: ${{ steps.project.outputs.dir }}
-        run: python -m pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
       - name: Vérifier la syntaxe Python
         working-directory: ${{ steps.project.outputs.dir }}
@@ -48,7 +52,8 @@ jobs:
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
           if [ -d tests ]; then
-            pytest -q
+            python -m pip install pytest httpx
+            python -m pytest -q
           else
             echo "Aucun dossier tests : tests ignorés."
           fi
