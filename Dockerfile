@@ -4,17 +4,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /src
-# Cas 1 : dossier backend/ présent dans le dépôt. Cas 2 : backend dans un ZIP à la racine.
+# Cherche le backend (requirements.txt + app/main.py) dans le dépôt ou dans n'importe quel ZIP
 RUN set -e; \
-    if [ -f /src/backend/requirements.txt ]; then \
-      B=/src/backend; \
-    else \
-      mkdir -p /tmp/x; \
-      for z in /src/*.zip; do unzip -oq "$z" -d "/tmp/x/$(basename "$z" .zip)" || true; done; \
-      B="$(dirname "$(find /tmp/x -path '*/backend/requirements.txt' | head -1)")"; \
-    fi; \
-    test -f "$B/requirements.txt" || { echo "Backend introuvable"; exit 1; }; \
-    cp -r "$B" /srv/ohmlab 2>/dev/null || { mkdir -p /srv && cp -r "$B" /srv/ohmlab; }; \
+    mkdir -p /tmp/x; \
+    for z in /src/*.zip; do [ -f "$z" ] && unzip -oq "$z" -d "/tmp/x/$(basename "$z" .zip)" || true; done; \
+    B=""; \
+    for f in $(find /src /tmp/x -name requirements.txt | sort); do \
+      d="$(dirname "$f")"; \
+      if [ -f "$d/app/main.py" ]; then B="$d"; break; fi; \
+    done; \
+    [ -n "$B" ] || { echo "Backend introuvable. Contenu :"; find /src /tmp/x | head -60; exit 1; }; \
+    echo "Backend trouvé : $B"; \
+    cp -r "$B" /srv/ohmlab; \
     rm -rf /src /tmp/x
 
 WORKDIR /srv/ohmlab
