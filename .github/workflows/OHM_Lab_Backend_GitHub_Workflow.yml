@@ -70,3 +70,16 @@ jobs:
       - name: Vérifier le chargement de l'API
         working-directory: ${{ steps.project.outputs.dir }}
         run: python -c "from app.main import app; print(app.title, app.version)"
+
+      - name: Publier le backend à télécharger
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OHM_Lab_Backend
+          path: |
+            ${{ steps.project.outputs.dir }}
+            !**/__pycache__
+            !**/.pytest_cache
+            !**/.git
+          if-no-files-found: error
+          retention-days: 30
