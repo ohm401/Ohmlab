@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ohmlab-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LLM_BASE_URL
+        value: https://api.openai.com/v1
+      - key: LLM_MODEL
+        value: gpt-4.1-mini
+      - key: LLM_API_KEY
+        sync: false
+      - key: MAX_REQUESTS_PER_MINUTE
+        value: "8"
