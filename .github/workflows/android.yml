@@ -19,6 +19,7 @@ jobs:
           find . -maxdepth 2 -name "*.zip" -not -path "./.git/*" | while IFS= read -r z; do
             n="$(basename "$z" .zip)"
             echo "Extraction de $z"
+            mkdir -p "_zip_extrait/$n"
             unzip -oq "$z" -d "_zip_extrait/$n"
           done
 
