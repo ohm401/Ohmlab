@@ -13,6 +13,15 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
+      - name: Extraire le ZIP du backend si présent
+        shell: bash
+        run: |
+          # Si le backend a été envoyé sous forme de .zip, on l'extrait automatiquement
+          find . -maxdepth 2 -name "*.zip" -not -path "./.git/*" | while IFS= read -r z; do
+            echo "Extraction de $z"
+            unzip -oq "$z" -d "_zip_extrait"
+          done
+
       - name: Détecter le dossier du backend
         id: project
         shell: bash
