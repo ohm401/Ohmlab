@@ -1,0 +1,58 @@
+name: OHM Lab Backend CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Détecter le dossier du backend
+        id: project
+        shell: bash
+        run: |
+          if [ -f "requirements.txt" ] && [ -d "app" ]; then
+            DIR="."
+          elif [ -f "OHM_Lab_Backend/requirements.txt" ] && [ -d "OHM_Lab_Backend/app" ]; then
+            DIR="OHM_Lab_Backend"
+          else
+            echo "requirements.txt et dossier app introuvables à la racine et dans OHM_Lab_Backend/."
+            echo "Vérifie que le contenu du ZIP backend a bien été ajouté au dépôt."
+            exit 1
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Backend détecté dans : $DIR"
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: ${{ steps.project.outputs.dir }}/requirements.txt
+
+      - name: Installer les dépendances
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: python -m pip install -r requirements.txt
+
+      - name: Vérifier la syntaxe Python
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: python -m compileall -q app
+
+      - name: Exécuter les tests
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          if [ -d tests ]; then
+            pytest -q
+          else
+            echo "Aucun dossier tests : tests ignorés."
+          fi
+
+      - name: Vérifier le chargement de l'API
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: python -c "from app.main import app; print(app.title, app.version)"
